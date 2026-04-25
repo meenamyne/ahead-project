@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ahead+ Test Tracker — Phase 5</title>
+<style>
+  :root {
+    --red-50:#FEF2F2; --red-100:#FEE2E2; --red-200:#FECACA;
+    --red-500:#EF4444; --red-600:#DC2626; --red-700:#B91C1C; --red-800:#991B1B;
+    --gray-50:#F9FAFB; --gray-100:#F3F4F6; --gray-200:#E5E7EB; --gray-300:#D1D5DB;
+    --gray-400:#9CA3AF; --gray-500:#6B7280; --gray-600:#4B5563; --gray-700:#374151;
+    --gray-800:#1F2937; --gray-900:#111827;
+    --green-100:#DCFCE7; --green-600:#16A34A; --green-700:#15803D;
+    --amber-100:#FEF3C7; --amber-600:#D97706; --amber-700:#B45309;
+    --blue-100:#DBEAFE; --blue-600:#2563EB;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--gray-800);background:var(--gray-50);font-size:14px;line-height:1.5}
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  input,select,textarea{font-family:inherit;font-size:14px}
+  a{color:var(--red-600);text-decoration:none}
+  /* Layout */
+  .app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:60px 1fr;height:100vh;grid-template-areas:"topbar topbar" "sidebar main"}
+  .topbar{grid-area:topbar;background:linear-gradient(90deg,var(--red-700),var(--red-600));color:#fff;display:flex;align-items:center;padding:0 24px;justify-content:space-between;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.2px}
+  .brand-logo{width:32px;height:32px;background:rgba(255,255,255,.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+  .brand small{font-weight:400;opacity:.85;margin-left:6px;font-size:12px}
+  .topbar-right{display:flex;align-items:center;gap:14px}
+  .sync-pill{background:rgba(255,255,255,.15);padding:5px 12px;border-radius:999px;font-size:12px;display:flex;align-items:center;gap:6px}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--gray-400)}
+  .sync-dot.online{background:#34D399}
+  .sync-dot.offline{background:var(--amber-100)}
+  .sync-dot.error{background:#FCA5A5}
+  .tester-select{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .tester-select option{color:var(--gray-800)}
+  .sidebar{grid-area:sidebar;background:#fff;border-right:1px solid var(--gray-200);padding:16px 0;overflow-y:auto}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;color:var(--gray-700);font-weight:500;cursor:pointer;border-left:3px solid transparent;font-size:14px}
+  .nav-item:hover{background:var(--gray-50);color:var(--red-700)}
+  .nav-item.active{background:var(--red-50);color:var(--red-700);border-left-color:var(--red-600);font-weight:600}
+  .nav-item .icon{width:18px;height:18px;flex-shrink:0}
+  .nav-section{padding:14px 20px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--gray-500);font-weight:600}
+  .main{grid-area:main;overflow-y:auto;padding:24px 28px}
+  .page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .page-title{font-size:22px;font-weight:700;color:var(--gray-900)}
+  .page-subtitle{color:var(--gray-500);margin-top:2px;font-size:13px}
+  /* Cards */
+  .card{background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:20px}
+  .kpi{background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .kpi.featured{background:linear-gradient(135deg,var(--red-600),var(--red-800));color:#fff;border:none}
+  .kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--gray-500);font-weight:600}
+  .kpi.featured .kpi-label{color:rgba(255,255,255,.85)}
+  .kpi-value{font-size:26px;font-weight:700;color:var(--gray-900)}
+  .kpi.featured .kpi-value{color:#fff}
+  .kpi-sub{font-size:11px;color:var(--gray-500)}
+  .kpi.featured .kpi-sub{color:rgba(255,255,255,.85)}
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:6px;font-weight:600;font-size:13px;border:1px solid transparent;transition:all .15s}
+  .btn-primary{background:var(--red-600);color:#fff}
+  .btn-primary:hover{background:var(--red-700)}
+  .btn-secondary{background:#fff;color:var(--gray-700);border-color:var(--gray-300)}
+  .btn-secondary:hover{background:var(--gray-50);border-color:var(--gray-400)}
+  .btn-ghost{background:transparent;color:var(--gray-600)}
+  .btn-ghost:hover{background:var(--gray-100)}
+  .btn-danger{background:#fff;color:var(--red-700);border-color:var(--red-300, #FCA5A5)}
+  .btn-sm{padding:5px 10px;font-size:12px}
+  /* Filters */
+  .filter-bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+  .filter-bar input,.filter-bar select{padding:8px 10px;border:1px solid var(--gray-300);border-radius:6px;background:#fff;color:var(--gray-700)}
+  .filter-bar input{flex:1;min-width:200px}
+  /* Table */
+  .table-wrap{background:#fff;border:1px solid var(--gray-200);border-radius:10px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:11px 14px;text-align:left;font-size:13px;border-bottom:1px solid var(--gray-100);vertical-align:top}
+  th{background:var(--gray-50);font-weight:600;color:var(--gray-600);font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--gray-200)}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--red-50)}
+  tbody tr:last-child td{border-bottom:none}
+  /* Badges */
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+  .badge-status-pass{background:var(--green-100);color:var(--green-700)}
+  .badge-status-fail{background:var(--red-100);color:var(--red-700)}
+  .badge-status-blocked{background:var(--amber-100);color:var(--amber-700)}
+  .badge-status-not-tested{background:var(--gray-200);color:var(--gray-600)}
+  .badge-status-in-progress{background:var(--blue-100);color:var(--blue-600)}
+  .badge-priority-high{background:var(--red-100);color:var(--red-700)}
+  .badge-priority-medium{background:var(--amber-100);color:var(--amber-700)}
+  .badge-priority-low{background:var(--gray-200);color:var(--gray-600)}
+  .badge-module{background:var(--red-50);color:var(--red-700);font-weight:700;border:1px solid var(--red-200)}
+  /* Module table on dashboard */
+  .progress-bar{background:var(--gray-100);height:8px;border-radius:4px;overflow:hidden;display:flex;min-width:120px}
+  .progress-bar > div{height:100%}
+  .pb-pass{background:var(--green-600)}
+  .pb-fail{background:var(--red-600)}
+  .pb-blocked{background:var(--amber-600)}
+  /* Modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal-backdrop.show{display:flex}
+  .modal{background:#fff;border-radius:12px;max-width:680px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+  .modal-header{padding:18px 22px;border-bottom:1px solid var(--gray-200);display:flex;justify-content:space-between;align-items:center}
+  .modal-title{font-size:17px;font-weight:700;color:var(--gray-900)}
+  .modal-body{padding:20px 22px}
+  .modal-footer{padding:14px 22px;border-top:1px solid var(--gray-200);display:flex;justify-content:flex-end;gap:8px;background:var(--gray-50);border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+  .modal-close{font-size:22px;color:var(--gray-500);background:none;border:none;cursor:pointer;line-height:1}
+  /* Form */
+  .form-row{margin-bottom:14px}
+  .form-row label{display:block;font-weight:600;color:var(--gray-700);font-size:12px;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+  .form-row input,.form-row select,.form-row textarea{width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:6px;background:#fff;color:var(--gray-800)}
+  .form-row textarea{min-height:70px;resize:vertical}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .read-field{padding:8px 10px;background:var(--gray-50);border-radius:6px;color:var(--gray-700);min-height:36px}
+  /* Issues */
+  .issue-card{background:#fff;border:1px solid var(--gray-200);border-radius:10px;padding:16px;margin-bottom:12px;cursor:pointer;transition:border-color .15s}
+  .issue-card:hover{border-color:var(--red-300, #FCA5A5)}
+  .issue-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .issue-title{font-weight:600;color:var(--gray-900);font-size:15px}
+  .issue-meta{font-size:12px;color:var(--gray-500);margin-top:4px;display:flex;gap:14px;flex-wrap:wrap}
+  .issue-desc{margin-top:8px;color:var(--gray-600);font-size:13px}
+  /* Settings */
+  .setting-block{padding:18px 0;border-bottom:1px solid var(--gray-200)}
+  .setting-block:last-child{border-bottom:none}
+  .setting-title{font-weight:600;color:var(--gray-800);margin-bottom:4px}
+  .setting-desc{color:var(--gray-500);font-size:12px;margin-bottom:10px}
+  .tester-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .tester-chip{background:var(--red-50);color:var(--red-700);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;border:1px solid var(--red-200)}
+  .tester-chip button{background:none;border:none;color:var(--red-600);cursor:pointer;font-size:14px;line-height:1}
+  /* Toast */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--gray-900);color:#fff;padding:12px 18px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:200;opacity:0;transform:translateY(10px);transition:all .2s}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.success{background:var(--green-700)}
+  .toast.error{background:var(--red-700)}
+  /* Empty state */
+  .empty{text-align:center;padding:40px 20px;color:var(--gray-500)}
+  .empty h3{color:var(--gray-700);margin-bottom:6px}
+  /* Misc */
+  .row-actions{display:flex;gap:6px}
+  .text-truncate{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:300px}
+  .module-row td{font-size:13px}
+  .pass-rate-cell{font-weight:700;color:var(--gray-900)}
+  hr{border:none;border-top:1px solid var(--gray-200);margin:14px 0}
+  .small-muted{font-size:12px;color:var(--gray-500)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo">A+</div>
+      <div>Ahead+ Test Tracker <small>· Phase 5</small></div>
+    </div>
+    <div class="topbar-right">
+      <div class="sync-pill"><span id="syncDot" class="sync-dot offline"></span><span id="syncText">Local only</span></div>
+      <select id="testerSelect" class="tester-select" title="Active tester">
+        <option value="">— Select tester —</option>
+      </select>
+    </div>
+  </div>
+  <nav class="sidebar">
+    <div class="nav-section">Workspace</div>
+    <div class="nav-item active" data-tab="dashboard">📊 Dashboard</div>
+    <div class="nav-item" data-tab="cases">🧪 Test Cases</div>
+    <div class="nav-item" data-tab="issues">🐞 Issues</div>
+    <div class="nav-section">Configuration</div>
+    <div class="nav-item" data-tab="settings">⚙️ Settings</div>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+
+<!-- Test Case modal -->
+<div class="modal-backdrop" id="caseModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="caseModalTitle">Test Case</div>
+        <div class="small-muted" id="caseModalSub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('caseModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="caseModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="caseReportIssue">Report Issue</button>
+      <button class="btn btn-secondary" onclick="closeModal('caseModal')">Cancel</button>
+      <button class="btn btn-primary" id="caseSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Test Case modal -->
+<div class="modal-backdrop" id="newCaseModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create Test Case</div>
+      <button class="modal-close" onclick="closeModal('newCaseModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="newCaseBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('newCaseModal')">Cancel</button>
+      <button class="btn btn-primary" id="newCaseSaveBtn">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Issue modal -->
+<div class="modal-backdrop" id="issueModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="issueModalTitle">Issue</div>
+      <button class="modal-close" onclick="closeModal('issueModal')">&times;</button>
+    </div>
+    <div class="modal-body" id="issueModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="issueDeleteBtn" style="display:none;margin-right:auto">Delete</button>
+      <button class="btn btn-secondary" onclick="closeModal('issueModal')">Cancel</button>
+      <button class="btn btn-primary" id="issueSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ Embedded seed data (from AheadPlus_TestCases_v1.0.xlsx) ============ */
+const SEED_TESTCASES = [{"module": "TC-001", "moduleTitle": "Period Filter Bar", "id": "001-01", "step": "Click Today quick filter", "expected": "From/To dates both set to Apr 3 2026; HR KPIs refresh to today's values", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-001", "moduleTitle": "Period Filter Bar", "id": "001-02", "step": "Click This Week quick filter", "expected": "From = Mar 28, To = Apr 3; HR KPIs update to weekly totals", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-001", "moduleTitle": "Period Filter Bar", "id": "001-03", "step": "Click This Month quick filter", "expected": "From = Apr 1, To = Apr 3; HR KPIs update to monthly totals", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-001", "moduleTitle": "Period Filter Bar", "id": "001-04", "step": "Manually change From/To date inputs", "expected": "Quick-filter pills deselect (no active pill)", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-001", "moduleTitle": "Period Filter Bar", "id": "001-05", "step": "Change period while on Sale or Merch tab", "expected": "Filter updates without breaking tab layout", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-002", "moduleTitle": "Tab Navigation", "id": "002-01", "step": "Click HR Solution tab", "expected": "HR tab content displays; active underline moves to HR", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-002", "moduleTitle": "Tab Navigation", "id": "002-02", "step": "Click Sale tab", "expected": "Sale content and chart render; no console errors", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-002", "moduleTitle": "Tab Navigation", "id": "002-03", "step": "Click Merchandizer tab", "expected": "Shop group table renders with OSA & SKU columns", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-002", "moduleTitle": "Tab Navigation", "id": "002-04", "step": "Switch tabs repeatedly (HR > Sale > Merch > HR)", "expected": "No duplicate charts; content resets correctly each time", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-002", "moduleTitle": "Tab Navigation", "id": "002-05", "step": "Click left sidebar nav items", "expected": "Active state highlights the correct item", "priority": "Low", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-003", "moduleTitle": "HR Solution - Attendance KPIs", "id": "003-01", "step": "Load HR tab with Today filter", "expected": "Present=234, Late=8, Absent=6, Unassigned=12", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-003", "moduleTitle": "HR Solution - Attendance KPIs", "id": "003-02", "step": "Switch to This Week filter", "expected": "Present=1560, Absent=28, Late=45", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-003", "moduleTitle": "HR Solution - Attendance KPIs", "id": "003-03", "step": "Switch to This Month filter", "expected": "Present=5960, Absent=140, Late=188", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-003", "moduleTitle": "HR Solution - Attendance KPIs", "id": "003-04", "step": "Verify percentage calculations", "expected": "Present % = Present / Total x 100, rounded to 1 decimal", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-003", "moduleTitle": "HR Solution - Attendance KPIs", "id": "003-05", "step": "Verify Not Checked-in breakdown", "expected": "Day Off + All-Day Leave + Unknown = 18 total (8+7+3)", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-003", "moduleTitle": "HR Solution - Attendance KPIs", "id": "003-06", "step": "Verify Pre-Check-in section", "expected": "Unassigned=12, To Check-in=45, Not Check-in=8 shown correctly", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-01", "step": "View April 2026 calendar on load", "expected": "Month displays correctly; today (Apr 3) has teal border", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-02", "step": "Check public holidays displayed", "expected": "Apr 6 (Chakri Day), Apr 13-15 (Songkran) shown in amber", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-03", "step": "Check leave dots on calendar", "expected": "Apr 7-9 shows blue dot (Warin K. annual leave)", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-04", "step": "Click a day with leave records", "expected": "Detail panel expands below calendar showing staff names and leave type", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-05", "step": "Click Apr 21", "expected": "Detail shows Praew R. + Siriporn S. both on Annual Leave", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-06", "step": "Click a day with no leave", "expected": "Detail panel shows No leave records for this day", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-07", "step": "Click same day twice", "expected": "Detail panel closes (toggle off)", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-08", "step": "Click prev month arrow", "expected": "Calendar navigates to March 2026", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-09", "step": "Click next month arrow", "expected": "Calendar navigates to May 2026", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-004", "moduleTitle": "HR Solution - Leave Calendar", "id": "004-10", "step": "Navigate away and back to HR tab", "expected": "Calendar resets to April 2026; leave dots still visible", "priority": "Low", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-005", "moduleTitle": "Sale Tab", "id": "005-01", "step": "Load Sale tab", "expected": "4 KPI cards: Total Sales 386K, Target 94.3%, Shops 48, Avg 77K", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-005", "moduleTitle": "Sale Tab", "id": "005-02", "step": "Verify line chart renders", "expected": "Two lines visible: Actual (blue) and Target (red dashed)", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-005", "moduleTitle": "Sale Tab", "id": "005-03", "step": "Hover chart data point", "expected": "Tooltip shows week label and actual sales amount", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-005", "moduleTitle": "Sale Tab", "id": "005-04", "step": "Click shop group row (e.g. North Bangkok)", "expected": "Row expands to show store-level breakdown with Ach%", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-005", "moduleTitle": "Sale Tab", "id": "005-05", "step": "Click same group row again", "expected": "Row collapses", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-005", "moduleTitle": "Sale Tab", "id": "005-06", "step": "Verify Ach% color coding", "expected": ">=100% = green, 85-99% = amber, <85% = red", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-005", "moduleTitle": "Sale Tab", "id": "005-07", "step": "Switch away and back to Sale tab", "expected": "Chart re-renders without duplication", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-006", "moduleTitle": "Merchandizer - Thresholds", "id": "006-01", "step": "Load Merch tab", "expected": "Default OSA Target = 95%, SKU Target = 90%", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-006", "moduleTitle": "Merchandizer - Thresholds", "id": "006-02", "step": "Change OSA Target to 80", "expected": "Store-level OSA statuses update; group avg status updates", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-006", "moduleTitle": "Merchandizer - Thresholds", "id": "006-03", "step": "Change SKU Target to 70", "expected": "SKU statuses update across all store rows and group headers", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-006", "moduleTitle": "Merchandizer - Thresholds", "id": "006-04", "step": "Set thresholds to 100%", "expected": "All stores show Under Target status", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-006", "moduleTitle": "Merchandizer - Thresholds", "id": "006-05", "step": "Set thresholds to 50%", "expected": "All stores show On Target status", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-01", "step": "View shop group header", "expected": "Avg OSA and Avg SKU metric cards both visible with value and status label", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-02", "step": "Verify Avg OSA calculation (North Bangkok)", "expected": "(100+88+96+85+80) / 5 = 90%", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-03", "step": "Verify Avg SKU calculation (North Bangkok)", "expected": "(82+95+88+80+74) / 5 = 84%", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-04", "step": "Verify store row columns", "expected": "Each row: Store, Staff, OSA%, OSA Status, SKU%, SKU Status (6 columns)", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-05", "step": "Verify OSA% color coding", "expected": ">= threshold = green, within 8pts below = amber, further = red", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-06", "step": "Verify SKU% color coding", "expected": "Same logic as OSA% against SKU threshold", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-07", "step": "Check stores with null/pending values", "expected": "OSA and SKU display dash; status shows Pending badge", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-08", "step": "Group header status label accuracy", "expected": "On Target >= threshold; Near Target within 5pts; Under Target below", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-007", "moduleTitle": "Merchandizer - Shop Group Table", "id": "007-09", "step": "All three shop groups render", "expected": "North Bangkok, West Bangkok, East Bangkok all visible", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-01", "step": "Click Field Staff View button", "expected": "Overlay opens with phone mockup and staff pills", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-02", "step": "Select each staff pill", "expected": "Phone name, avatar initial, and color update accordingly", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-03", "step": "Home screen - verify KPI bar", "expected": "Present / Late / Leave counts reflect selected staff monthly data", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-04", "step": "Tap Merch dashboard card", "expected": "Phone navigates to Merch screen with OSA%, SKU%, store progress", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-05", "step": "Merch screen - verify OSA & SKU vs target bars", "expected": "Staff with OSA < 95% shows amber or red bar", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-06", "step": "Merch screen - Back button", "expected": "Returns to Home screen", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-07", "step": "Tap Sale dashboard card", "expected": "Phone navigates to Sale screen with sales, target, shop group list", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-08", "step": "Sale screen - verify achievement % and color", "expected": ">=100% = green, 85-99% = amber, <85% = red", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-09", "step": "Contact tab - Supervisor card visible", "expected": "Supervisor card with name, phone, email shown", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-10", "step": "Toggle Show Supervisor Profile OFF", "expected": "Supervisor card disappears from Contact screen", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-11", "step": "Toggle Show Employee Profile OFF", "expected": "Employee profile card disappears from Contact screen", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-12", "step": "Both features OFF", "expected": "Contact screen shows Contact features are disabled message", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-13", "step": "Hide settings panel", "expected": "Panel collapses to compact bar with badge showing disabled feature count", "priority": "Low", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-14", "step": "Click outside overlay", "expected": "Overlay closes", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-008", "moduleTitle": "Field Staff Mobile View", "id": "008-15", "step": "Team Overview panel (right side)", "expected": "Shows all 5 staff with zone, stores visited, OSA%, ranked order", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-01", "step": "Click Supervisor View button", "expected": "Supervisor overlay opens with blue-themed phone and panel", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-02", "step": "Home tab - phone screen", "expected": "Shows 3 dashboard shortcuts: HR, Merch, Sale", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-03", "step": "HR tab - phone screen", "expected": "Shows attendance summary + each staff member status badge", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-04", "step": "HR tab - panel (right side)", "expected": "Shows KPI grid, attendance table with check-in time & rate, pending requests", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-05", "step": "Click employee row in HR panel", "expected": "Employee detail modal opens with Overview / Attendance / Leave / Activity tabs", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-06", "step": "Employee modal - Leave Balance tab", "expected": "Shows 4 leave types with used/quota/remaining; over-quota shown in red", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-07", "step": "Pending requests - click Approve", "expected": "Request removed from pending list", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-08", "step": "Pending requests - click Reject", "expected": "Request removed from pending list", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-09", "step": "Merch tab - phone screen", "expected": "Shows team OSA avg, SKU avg, issues count + each staff progress bar", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-10", "step": "Merch tab - panel", "expected": "Shows 3 KPI cards + full staff table with OSA%, SKU%, stores done", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-11", "step": "Sale tab - phone screen", "expected": "Shows team sales 386K, achievement %, shop group progress bars", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-12", "step": "Sale tab - panel", "expected": "Shows KPI grid + staff table with sales vs target vs ach%", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-009", "moduleTitle": "Supervisor Mobile View", "id": "009-13", "step": "Click outside overlay", "expected": "Supervisor overlay closes", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-010", "moduleTitle": "Cross-Cutting / UI", "id": "010-01", "step": "Resize browser to ~900px width", "expected": "Two-column layouts stack to single column gracefully", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-010", "moduleTitle": "Cross-Cutting / UI", "id": "010-02", "step": "Resize to ~640px width", "expected": "KPI grid stacks; no overflow or horizontal scroll", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-010", "moduleTitle": "Cross-Cutting / UI", "id": "010-03", "step": "Open Field Staff overlay on small screen", "expected": "Phone preview and info panel visible; no clipping", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-010", "moduleTitle": "Cross-Cutting / UI", "id": "010-04", "step": "Switch tabs rapidly 10+ times", "expected": "No JS errors; charts do not stack or ghost", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-010", "moduleTitle": "Cross-Cutting / UI", "id": "010-05", "step": "Verify all badge color logic consistency", "expected": "Green >= target, Amber near, Red under - consistent across all tabs", "priority": "High", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-010", "moduleTitle": "Cross-Cutting / UI", "id": "010-06", "step": "Verify topbar date display", "expected": "Shows Apr 03 2026 consistently", "priority": "Low", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}, {"module": "TC-010", "moduleTitle": "Cross-Cutting / UI", "id": "010-07", "step": "Open and close both overlays sequentially", "expected": "No z-index conflicts; backdrop clears correctly", "priority": "Medium", "status": "Not Tested", "tester": "", "date": "", "remarks": ""}];
+const SEED_TESTERS = ["QA Lead","Tester 1","Tester 2","Product Owner"];
+
+/* ============ State + Storage ============ */
+const LS_KEYS = { state: "ahplus_tt_state_v1", config: "ahplus_tt_config_v1" };
+const DEFAULT_STATE = { cases: SEED_TESTCASES, issues: [], testers: SEED_TESTERS, lastSync: null };
+const DEFAULT_CONFIG = { scriptUrl: "", currentTester: "" };
+
+let STATE = loadState();
+let CONFIG = loadConfig();
+
+function loadState(){
+  try{ const s = localStorage.getItem(LS_KEYS.state); if(s){return JSON.parse(s);} }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+function saveState(){ localStorage.setItem(LS_KEYS.state, JSON.stringify(STATE)); }
+function loadConfig(){
+  try{ const c = localStorage.getItem(LS_KEYS.config); if(c){return Object.assign({},DEFAULT_CONFIG,JSON.parse(c));} }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+}
+function saveConfig(){ localStorage.setItem(LS_KEYS.config, JSON.stringify(CONFIG)); }
+
+/* ============ Helpers ============ */
+function uid(prefix){ return prefix + "-" + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36); }
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function nowIsoMin(){ const d=new Date(); return d.toISOString().slice(0,16).replace("T"," "); }
+function escapeHtml(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function statusBadge(s){
+  const k = (s||"Not Tested").toLowerCase().replace(/[^a-z]+/g,"-");
+  return `<span class="badge badge-status-${k}">${escapeHtml(s||"Not Tested")}</span>`;
+}
+function priorityBadge(p){
+  const k = (p||"Low").toLowerCase();
+  return `<span class="badge badge-priority-${k}">${escapeHtml(p||"Low")}</span>`;
+}
+function moduleBadge(m){ return `<span class="badge badge-module">${escapeHtml(m)}</span>`; }
+function showToast(msg, kind){
+  const t = document.getElementById("toast");
+  t.className = "toast show" + (kind?(" "+kind):"");
+  t.textContent = msg;
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>{ t.classList.remove("show"); }, 2500);
+}
+
+/* ============ Sync (Google Sheets via Apps Script) ============ */
+async function apiCall(action, payload){
+  if(!CONFIG.scriptUrl){ throw new Error("No Apps Script URL configured"); }
+  const url = CONFIG.scriptUrl + (CONFIG.scriptUrl.includes("?")?"&":"?") + "action=" + encodeURIComponent(action);
+  const opts = { method: payload ? "POST" : "GET", headers: {"Content-Type":"text/plain;charset=utf-8"} };
+  if(payload){ opts.body = JSON.stringify(payload); }
+  const resp = await fetch(url, opts);
+  if(!resp.ok) throw new Error("HTTP " + resp.status);
+  const json = await resp.json();
+  if(json.error) throw new Error(json.error);
+  return json;
+}
+
+async function pullFromSheets(){
+  if(!CONFIG.scriptUrl) return;
+  setSyncStatus("syncing");
+  try{
+    const data = await apiCall("getAll");
+    if(data.cases) STATE.cases = data.cases;
+    if(data.issues) STATE.issues = data.issues;
+    if(data.testers && data.testers.length) STATE.testers = data.testers;
+    STATE.lastSync = nowIsoMin();
+    saveState();
+    setSyncStatus("online");
+    return true;
+  }catch(e){
+    console.error(e);
+    setSyncStatus("error");
+    showToast("Sync failed: " + e.message, "error");
+    return false;
+  }
+}
+
+async function pushToSheets(action, payload){
+  if(!CONFIG.scriptUrl) return;
+  setSyncStatus("syncing");
+  try{
+    await apiCall(action, payload);
+    STATE.lastSync = nowIsoMin();
+    saveState();
+    setSyncStatus("online");
+  }catch(e){
+    console.error(e);
+    setSyncStatus("error");
+    showToast("Sync failed: " + e.message, "error");
+  }
+}
+
+function setSyncStatus(kind){
+  const dot = document.getElementById("syncDot");
+  const txt = document.getElementById("syncText");
+  dot.className = "sync-dot " + (kind==="online"?"online":kind==="error"?"error":"offline");
+  if(!CONFIG.scriptUrl){ txt.textContent = "Local only"; return; }
+  if(kind==="syncing"){ txt.textContent = "Syncing..."; }
+  else if(kind==="online"){ txt.textContent = "Synced " + (STATE.lastSync||""); }
+  else if(kind==="error"){ txt.textContent = "Sync error"; }
+  else { txt.textContent = "Offline"; }
+}
+
+/* ============ Tester selector + nav ============ */
+function refreshTesterDropdown(){
+  const sel = document.getElementById("testerSelect");
+  sel.innerHTML = '<option value="">— Select tester —</option>' +
+    STATE.testers.map(t => `<option value="${escapeHtml(t)}" ${t===CONFIG.currentTester?'selected':''}>${escapeHtml(t)}</option>`).join("");
+}
+document.getElementById("testerSelect").addEventListener("change", e=>{
+  CONFIG.currentTester = e.target.value;
+  saveConfig();
+});
+document.querySelectorAll(".nav-item").forEach(el=>{
+  el.addEventListener("click", ()=>{
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+    el.classList.add("active");
+    render(el.dataset.tab);
+  });
+});
+
+/* ============ Setup banner (shown until script URL is configured) ============ */
+function setupBannerHtml(){
+  if(CONFIG.scriptUrl) return "";
+  return `<div style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);border:1px solid #F59E0B;border-radius:10px;padding:14px 18px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:14px">
+    <div>
+      <div style="font-weight:700;color:#92400E;margin-bottom:2px">⚠ One-time setup needed</div>
+      <div style="font-size:13px;color:#78350F">This tracker isn't connected to your team's Google Sheet yet. Paste the Apps Script URL (sent separately by your QA Lead) into Settings to start syncing. You can still use the app offline — your changes save locally until connected.</div>
+    </div>
+    <button class="btn btn-primary" onclick="navigateTab('settings')" style="white-space:nowrap">Open Settings →</button>
+  </div>`;
+}
+
+/* ============ Tabs / render ============ */
+function render(tab){
+  if(tab==="dashboard") return renderDashboard();
+  if(tab==="cases") return renderCases();
+  if(tab==="issues") return renderIssues();
+  if(tab==="settings") return renderSettings();
+}
+
+/* --- Dashboard --- */
+function renderDashboard(){
+  const cases = STATE.cases;
+  const total = cases.length;
+  const cnt = (s)=>cases.filter(c=>(c.status||"Not Tested")===s).length;
+  const pass = cnt("Pass"), fail = cnt("Fail"), blocked = cnt("Blocked"), nt = cnt("Not Tested");
+  const tested = pass + fail + blocked;
+  const passRate = tested > 0 ? Math.round(pass / tested * 1000)/10 : 0;
+  const completionRate = total>0 ? Math.round(tested / total * 1000)/10 : 0;
+  const openIssues = STATE.issues.filter(i=>i.status!=="Resolved" && i.status!=="Closed").length;
+
+  // module summary
+  const modMap = {};
+  cases.forEach(c=>{
+    if(!modMap[c.module]) modMap[c.module] = {module:c.module, title:c.moduleTitle, total:0, pass:0, fail:0, blocked:0, nt:0, high:0, med:0, low:0};
+    const m = modMap[c.module];
+    m.total++;
+    if(c.status==="Pass") m.pass++;
+    else if(c.status==="Fail") m.fail++;
+    else if(c.status==="Blocked") m.blocked++;
+    else m.nt++;
+    if(c.priority==="High") m.high++;
+    else if(c.priority==="Medium") m.med++;
+    else m.low++;
+  });
+  const modules = Object.values(modMap).sort((a,b)=>a.module.localeCompare(b.module));
+
+  // recent activity (last 8 case updates with date)
+  const recent = cases.filter(c=>c.date).slice().sort((a,b)=> (b.date||"").localeCompare(a.date||"")).slice(0,8);
+
+  document.getElementById("main").innerHTML = `
+    ${setupBannerHtml()}
+    <div class="page-header">
+      <div>
+        <div class="page-title">Dashboard</div>
+        <div class="page-subtitle">Phase 5 testing progress · ${total} test cases · ${STATE.testers.length} testers</div>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi featured">
+        <div class="kpi-label">Pass Rate</div>
+        <div class="kpi-value">${passRate}%</div>
+        <div class="kpi-sub">${pass} of ${tested} executed</div>
+      </div>
+      <div class="kpi"><div class="kpi-label">Total</div><div class="kpi-value">${total}</div><div class="kpi-sub">test cases</div></div>
+      <div class="kpi"><div class="kpi-label">Pass</div><div class="kpi-value" style="color:var(--green-700)">${pass}</div><div class="kpi-sub">${total?Math.round(pass/total*100):0}% of total</div></div>
+      <div class="kpi"><div class="kpi-label">Fail</div><div class="kpi-value" style="color:var(--red-700)">${fail}</div><div class="kpi-sub">${total?Math.round(fail/total*100):0}% of total</div></div>
+      <div class="kpi"><div class="kpi-label">Blocked</div><div class="kpi-value" style="color:var(--amber-700)">${blocked}</div><div class="kpi-sub">${total?Math.round(blocked/total*100):0}% of total</div></div>
+      <div class="kpi"><div class="kpi-label">Not Tested</div><div class="kpi-value" style="color:var(--gray-600)">${nt}</div><div class="kpi-sub">${total?Math.round(nt/total*100):0}% pending</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h3 style="font-size:15px;font-weight:700">Module Progress</h3>
+          <div class="small-muted">Completion ${completionRate}%</div>
+        </div>
+        <div class="table-wrap" style="border:none">
+          <table>
+            <thead><tr>
+              <th>Module</th><th>Title</th><th style="text-align:right">Total</th>
+              <th style="text-align:right">Pass</th><th style="text-align:right">Fail</th><th style="text-align:right">Blocked</th><th style="text-align:right">Not Tested</th>
+              <th>Progress</th><th style="text-align:right">Pass Rate</th>
+            </tr></thead>
+            <tbody>
+              ${modules.map(m=>{
+                const t = m.pass + m.fail + m.blocked;
+                const pr = t>0 ? Math.round(m.pass/t*100) : 0;
+                const w = (n)=> m.total>0 ? (n/m.total*100).toFixed(1)+"%" : "0%";
+                return `<tr class="module-row" onclick="goToCases('${m.module}')">
+                  <td>${moduleBadge(m.module)}</td>
+                  <td>${escapeHtml(m.title)}</td>
+                  <td style="text-align:right">${m.total}</td>
+                  <td style="text-align:right;color:var(--green-700);font-weight:600">${m.pass}</td>
+                  <td style="text-align:right;color:var(--red-700);font-weight:600">${m.fail}</td>
+                  <td style="text-align:right;color:var(--amber-700);font-weight:600">${m.blocked}</td>
+                  <td style="text-align:right;color:var(--gray-600)">${m.nt}</td>
+                  <td><div class="progress-bar"><div class="pb-pass" style="width:${w(m.pass)}"></div><div class="pb-fail" style="width:${w(m.fail)}"></div><div class="pb-blocked" style="width:${w(m.blocked)}"></div></div></td>
+                  <td class="pass-rate-cell" style="text-align:right">${pr}%</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:10px">Open Issues</h3>
+          <div style="font-size:30px;font-weight:700;color:var(--red-700)">${openIssues}</div>
+          <div class="small-muted">${STATE.issues.length} total reported</div>
+          <hr>
+          <button class="btn btn-secondary btn-sm" onclick="navigateTab('issues')">View issues →</button>
+        </div>
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:10px">Recent Activity</h3>
+          ${recent.length===0 ? '<div class="small-muted">No test executions yet.</div>' :
+            recent.map(c=>`
+              <div style="padding:8px 0;border-bottom:1px solid var(--gray-100);font-size:13px">
+                <div><strong>${escapeHtml(c.id)}</strong> ${statusBadge(c.status)}</div>
+                <div class="small-muted">${escapeHtml(c.tester||"—")} · ${escapeHtml(c.date||"")}</div>
+              </div>`).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function navigateTab(tab){
+  document.querySelectorAll(".nav-item").forEach(n=>{
+    n.classList.toggle("active", n.dataset.tab===tab);
+  });
+  render(tab);
+}
+function goToCases(module){
+  navigateTab("cases");
+  document.getElementById("filterModule").value = module;
+  document.getElementById("filterModule").dispatchEvent(new Event("change"));
+}
+
+/* --- Test Cases --- */
+let CASE_FILTERS = { module:"", priority:"", status:"", search:"" };
+
+function renderCases(){
+  const modules = [...new Set(STATE.cases.map(c=>c.module))].sort();
+  document.getElementById("main").innerHTML = `
+    ${setupBannerHtml()}
+    <div class="page-header">
+      <div>
+        <div class="page-title">Test Cases</div>
+        <div class="page-subtitle">${STATE.cases.length} total · click any row to view, edit status, or report an issue</div>
+      </div>
+      <div><button class="btn btn-primary" onclick="openNewCaseModal()">+ New Test Case</button></div>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="filterSearch" placeholder="Search step, expected, ID..." value="${escapeHtml(CASE_FILTERS.search)}" />
+      <select id="filterModule">
+        <option value="">All modules</option>
+        ${modules.map(m=>`<option value="${m}" ${CASE_FILTERS.module===m?'selected':''}>${m} — ${escapeHtml(STATE.cases.find(c=>c.module===m)?.moduleTitle||"")}</option>`).join("")}
+      </select>
+      <select id="filterPriority">
+        <option value="">All priorities</option>
+        ${["High","Medium","Low"].map(p=>`<option value="${p}" ${CASE_FILTERS.priority===p?'selected':''}>${p}</option>`).join("")}
+      </select>
+      <select id="filterStatus">
+        <option value="">All statuses</option>
+        ${["Not Tested","Pass","Fail","Blocked"].map(s=>`<option value="${s}" ${CASE_FILTERS.status===s?'selected':''}>${s}</option>`).join("")}
+      </select>
+      <button class="btn btn-ghost" onclick="resetCaseFilters()">Reset</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Module</th><th>ID</th><th>Test Step</th><th>Priority</th><th>Status</th><th>Tester</th><th>Date</th>
+      </tr></thead>
+      <tbody id="casesBody"></tbody>
+    </table></div>
+  `;
+  ["filterSearch","filterModule","filterPriority","filterStatus"].forEach(id=>{
+    document.getElementById(id).addEventListener("input", updateCaseFilters);
+    document.getElementById(id).addEventListener("change", updateCaseFilters);
+  });
+  redrawCasesBody();
+}
+function resetCaseFilters(){ CASE_FILTERS={module:"",priority:"",status:"",search:""}; renderCases(); }
+function updateCaseFilters(){
+  CASE_FILTERS.search = document.getElementById("filterSearch").value.toLowerCase();
+  CASE_FILTERS.module = document.getElementById("filterModule").value;
+  CASE_FILTERS.priority = document.getElementById("filterPriority").value;
+  CASE_FILTERS.status = document.getElementById("filterStatus").value;
+  redrawCasesBody();
+}
+function redrawCasesBody(){
+  const filtered = STATE.cases.filter(c=>{
+    if(CASE_FILTERS.module && c.module!==CASE_FILTERS.module) return false;
+    if(CASE_FILTERS.priority && c.priority!==CASE_FILTERS.priority) return false;
+    if(CASE_FILTERS.status && (c.status||"Not Tested")!==CASE_FILTERS.status) return false;
+    if(CASE_FILTERS.search){
+      const q = CASE_FILTERS.search;
+      if(!(c.id+" "+c.step+" "+c.expected+" "+c.moduleTitle).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+  const body = document.getElementById("casesBody");
+  if(filtered.length===0){
+    body.innerHTML = `<tr><td colspan="7" style="padding:24px;text-align:center;color:var(--gray-500)">No matching test cases</td></tr>`;
+    return;
+  }
+  body.innerHTML = filtered.map(c=>`
+    <tr onclick="openCaseModal('${escapeHtml(c.id)}')">
+      <td>${moduleBadge(c.module)}</td>
+      <td><strong>${escapeHtml(c.id)}</strong></td>
+      <td><div class="text-truncate">${escapeHtml(c.step)}</div></td>
+      <td>${priorityBadge(c.priority)}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td>${escapeHtml(c.tester||"—")}</td>
+      <td>${escapeHtml(c.date||"—")}</td>
+    </tr>
+  `).join("");
+}
+
+/* --- Test Case modal --- */
+function openCaseModal(caseId){
+  const c = STATE.cases.find(x=>x.id===caseId);
+  if(!c) return;
+  document.getElementById("caseModalTitle").textContent = c.id + " · " + c.module;
+  document.getElementById("caseModalSub").textContent = c.moduleTitle;
+  document.getElementById("caseModalBody").innerHTML = `
+    <div class="form-row"><label>Test Step</label><div class="read-field">${escapeHtml(c.step)}</div></div>
+    <div class="form-row"><label>Expected Result</label><div class="read-field">${escapeHtml(c.expected)}</div></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Priority</label><div class="read-field">${priorityBadge(c.priority)}</div></div>
+      <div class="form-row"><label>Status</label>
+        <select id="cm_status">
+          ${["Not Tested","Pass","Fail","Blocked"].map(s=>`<option value="${s}" ${(c.status||"Not Tested")===s?'selected':''}>${s}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-row"><label>Tester</label>
+        <select id="cm_tester">
+          <option value="">— Select —</option>
+          ${STATE.testers.map(t=>`<option value="${escapeHtml(t)}" ${c.tester===t?'selected':''}>${escapeHtml(t)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-row"><label>Test Date</label><input type="date" id="cm_date" value="${escapeHtml(c.date||todayStr())}"/></div>
+    </div>
+    <div class="form-row"><label>Remarks</label><textarea id="cm_remarks" placeholder="Notes, observations, environment...">${escapeHtml(c.remarks||"")}</textarea></div>
+  `;
+  document.getElementById("caseSaveBtn").onclick = ()=>saveCaseEdit(c.id);
+  document.getElementById("caseReportIssue").onclick = ()=>{ closeModal("caseModal"); openNewIssue(c); };
+  openModal("caseModal");
+}
+async function saveCaseEdit(id){
+  const c = STATE.cases.find(x=>x.id===id);
+  if(!c) return;
+  c.status = document.getElementById("cm_status").value;
+  c.tester = document.getElementById("cm_tester").value || CONFIG.currentTester || "";
+  c.date = document.getElementById("cm_date").value;
+  c.remarks = document.getElementById("cm_remarks").value;
+  saveState();
+  closeModal("caseModal");
+  showToast("Test case " + id + " saved", "success");
+  redrawCasesBody();
+  if(CONFIG.scriptUrl){ pushToSheets("updateCase", c); }
+}
+
+/* --- New Test Case modal --- */
+function openNewCaseModal(){
+  const modules = [...new Set(STATE.cases.map(c=>c.module))].sort();
+  document.getElementById("newCaseBody").innerHTML = `
+    <div class="form-grid">
+      <div class="form-row"><label>Module</label>
+        <select id="nc_module">
+          ${modules.map(m=>`<option value="${m}">${m} — ${escapeHtml(STATE.cases.find(c=>c.module===m)?.moduleTitle||"")}</option>`).join("")}
+          <option value="__new__">+ New module...</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Test Case ID</label><input id="nc_id" placeholder="e.g. 011-01"/></div>
+    </div>
+    <div class="form-row" id="nc_modtitle_row" style="display:none"><label>New Module Title</label><input id="nc_modtitle" placeholder="e.g. Notifications"/></div>
+    <div class="form-row"><label>Test Step</label><textarea id="nc_step" placeholder="What the tester does"></textarea></div>
+    <div class="form-row"><label>Expected Result</label><textarea id="nc_expected" placeholder="What should happen"></textarea></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Priority</label>
+        <select id="nc_priority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+      </div>
+      <div class="form-row"><label>Initial Status</label>
+        <select id="nc_status"><option selected>Not Tested</option><option>Pass</option><option>Fail</option><option>Blocked</option></select>
+      </div>
+    </div>
+  `;
+  document.getElementById("nc_module").addEventListener("change", e=>{
+    document.getElementById("nc_modtitle_row").style.display = e.target.value==="__new__"?"block":"none";
+  });
+  document.getElementById("newCaseSaveBtn").onclick = saveNewCase;
+  openModal("newCaseModal");
+}
+async function saveNewCase(){
+  let module = document.getElementById("nc_module").value;
+  let modTitle = "";
+  if(module==="__new__"){
+    const newId = (document.getElementById("nc_modtitle").value||"").trim();
+    if(!newId){ showToast("Module title required","error"); return; }
+    // suggest TC-### one above max
+    const nums = STATE.cases.map(c=>parseInt((c.module||"").replace(/\D/g,""),10)).filter(n=>!isNaN(n));
+    const next = nums.length ? Math.max(...nums)+1 : 11;
+    module = "TC-" + String(next).padStart(3,"0");
+    modTitle = newId;
+  } else {
+    modTitle = STATE.cases.find(c=>c.module===module)?.moduleTitle || "";
+  }
+  const id = (document.getElementById("nc_id").value||"").trim();
+  const step = (document.getElementById("nc_step").value||"").trim();
+  const expected = (document.getElementById("nc_expected").value||"").trim();
+  if(!id || !step || !expected){ showToast("ID, Step and Expected are required","error"); return; }
+  if(STATE.cases.some(c=>c.id===id)){ showToast("Test Case ID already exists","error"); return; }
+  const c = {
+    module, moduleTitle: modTitle, id,
+    step, expected,
+    priority: document.getElementById("nc_priority").value,
+    status: document.getElementById("nc_status").value,
+    tester:"", date:"", remarks:""
+  };
+  STATE.cases.push(c);
+  saveState();
+  closeModal("newCaseModal");
+  showToast("Test case " + id + " created", "success");
+  renderCases();
+  if(CONFIG.scriptUrl){ pushToSheets("createCase", c); }
+}
+
+/* --- Issues --- */
+let ISSUE_FILTERS = { status:"", priority:"", assignee:"", search:"" };
+
+function renderIssues(){
+  const assignees = [...new Set([...STATE.testers, ...STATE.issues.map(i=>i.assignee).filter(Boolean)])];
+  document.getElementById("main").innerHTML = `
+    ${setupBannerHtml()}
+    <div class="page-header">
+      <div>
+        <div class="page-title">Issues</div>
+        <div class="page-subtitle">${STATE.issues.length} reported · ${STATE.issues.filter(i=>i.status!=="Resolved" && i.status!=="Closed").length} open</div>
+      </div>
+      <div><button class="btn btn-primary" onclick="openNewIssue(null)">+ New Issue</button></div>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="if_search" placeholder="Search title, description..." value="${escapeHtml(ISSUE_FILTERS.search)}" />
+      <select id="if_status">
+        <option value="">All statuses</option>
+        ${["Open","In Progress","Resolved","Closed"].map(s=>`<option value="${s}" ${ISSUE_FILTERS.status===s?'selected':''}>${s}</option>`).join("")}
+      </select>
+      <select id="if_priority">
+        <option value="">All priorities</option>
+        ${["High","Medium","Low"].map(p=>`<option value="${p}" ${ISSUE_FILTERS.priority===p?'selected':''}>${p}</option>`).join("")}
+      </select>
+      <select id="if_assignee">
+        <option value="">All assignees</option>
+        ${assignees.map(a=>`<option value="${escapeHtml(a)}" ${ISSUE_FILTERS.assignee===a?'selected':''}>${escapeHtml(a)}</option>`).join("")}
+      </select>
+      <button class="btn btn-ghost" onclick="resetIssueFilters()">Reset</button>
+    </div>
+    <div id="issuesList"></div>
+  `;
+  ["if_search","if_status","if_priority","if_assignee"].forEach(id=>{
+    document.getElementById(id).addEventListener("input", updateIssueFilters);
+    document.getElementById(id).addEventListener("change", updateIssueFilters);
+  });
+  redrawIssues();
+}
+function resetIssueFilters(){ ISSUE_FILTERS={status:"",priority:"",assignee:"",search:""}; renderIssues(); }
+function updateIssueFilters(){
+  ISSUE_FILTERS.search = document.getElementById("if_search").value.toLowerCase();
+  ISSUE_FILTERS.status = document.getElementById("if_status").value;
+  ISSUE_FILTERS.priority = document.getElementById("if_priority").value;
+  ISSUE_FILTERS.assignee = document.getElementById("if_assignee").value;
+  redrawIssues();
+}
+function redrawIssues(){
+  const list = STATE.issues.filter(i=>{
+    if(ISSUE_FILTERS.status && i.status!==ISSUE_FILTERS.status) return false;
+    if(ISSUE_FILTERS.priority && i.priority!==ISSUE_FILTERS.priority) return false;
+    if(ISSUE_FILTERS.assignee && i.assignee!==ISSUE_FILTERS.assignee) return false;
+    if(ISSUE_FILTERS.search){
+      const q = ISSUE_FILTERS.search;
+      if(!(i.title+" "+(i.description||"")+" "+(i.linkedCase||"")).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((a,b)=> (b.created||"").localeCompare(a.created||""));
+  const wrap = document.getElementById("issuesList");
+  if(list.length===0){
+    wrap.innerHTML = `<div class="empty"><h3>No issues yet</h3><div>Click <strong>+ New Issue</strong> or report one from a test case.</div></div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(i=>`
+    <div class="issue-card" onclick="openIssueModal('${i.issueId}')">
+      <div class="issue-head">
+        <div>
+          <div class="issue-title">${escapeHtml(i.title)} <span class="small-muted">#${escapeHtml(i.issueId)}</span></div>
+          <div class="issue-meta">
+            ${statusBadge(i.status)} ${priorityBadge(i.priority)}
+            ${i.linkedCase?`<span>🔗 ${escapeHtml(i.linkedCase)}</span>`:''}
+            <span>👤 ${escapeHtml(i.assignee||'Unassigned')}</span>
+            <span>📅 ${escapeHtml(i.created||'')}</span>
+            ${i.reporter?`<span>by ${escapeHtml(i.reporter)}</span>`:''}
+          </div>
+          ${i.description?`<div class="issue-desc">${escapeHtml(i.description).replace(/\n/g,"<br>")}</div>`:""}
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function openNewIssue(linkedCase){
+  document.getElementById("issueModalTitle").textContent = "Report New Issue";
+  document.getElementById("issueDeleteBtn").style.display = "none";
+  const assignees = [...new Set([...STATE.testers])];
+  document.getElementById("issueModalBody").innerHTML = `
+    <div class="form-row"><label>Title</label><input id="im_title" placeholder="Short summary of the bug" value="${linkedCase?'['+escapeHtml(linkedCase.id)+'] ':''}"/></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Priority</label>
+        <select id="im_priority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+      </div>
+      <div class="form-row"><label>Status</label>
+        <select id="im_status"><option selected>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select>
+      </div>
+      <div class="form-row"><label>Assignee</label>
+        <select id="im_assignee"><option value="">— Unassigned —</option>${assignees.map(a=>`<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("")}</select>
+      </div>
+      <div class="form-row"><label>Linked Test Case</label><input id="im_linked" placeholder="e.g. 003-04" value="${linkedCase?escapeHtml(linkedCase.id):''}"/></div>
+    </div>
+    <div class="form-row"><label>Description / Steps to reproduce</label><textarea id="im_desc" style="min-height:120px" placeholder="Steps to reproduce, environment, screenshots links...">${linkedCase?'Test Step: '+escapeHtml(linkedCase.step)+'\nExpected: '+escapeHtml(linkedCase.expected)+'\nActual: ':''}</textarea></div>
+    <div class="form-row"><label>Follow-up Notes</label><textarea id="im_notes" placeholder="Decisions, owner updates..."></textarea></div>
+  `;
+  document.getElementById("issueSaveBtn").onclick = ()=>saveIssue(null);
+  openModal("issueModal");
+}
+function openIssueModal(issueId){
+  const i = STATE.issues.find(x=>x.issueId===issueId);
+  if(!i) return;
+  document.getElementById("issueModalTitle").textContent = "Issue · #" + i.issueId;
+  document.getElementById("issueDeleteBtn").style.display = "inline-flex";
+  document.getElementById("issueDeleteBtn").onclick = ()=>deleteIssue(i.issueId);
+  const assignees = [...new Set([...STATE.testers, i.assignee].filter(Boolean))];
+  document.getElementById("issueModalBody").innerHTML = `
+    <div class="form-row"><label>Title</label><input id="im_title" value="${escapeHtml(i.title)}"/></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Priority</label>
+        <select id="im_priority">${["High","Medium","Low"].map(p=>`<option ${i.priority===p?'selected':''}>${p}</option>`).join("")}</select>
+      </div>
+      <div class="form-row"><label>Status</label>
+        <select id="im_status">${["Open","In Progress","Resolved","Closed"].map(s=>`<option ${i.status===s?'selected':''}>${s}</option>`).join("")}</select>
+      </div>
+      <div class="form-row"><label>Assignee</label>
+        <select id="im_assignee"><option value="">— Unassigned —</option>${assignees.map(a=>`<option value="${escapeHtml(a)}" ${i.assignee===a?'selected':''}>${escapeHtml(a)}</option>`).join("")}</select>
+      </div>
+      <div class="form-row"><label>Linked Test Case</label><input id="im_linked" value="${escapeHtml(i.linkedCase||'')}"/></div>
+    </div>
+    <div class="form-row"><label>Description / Steps to reproduce</label><textarea id="im_desc" style="min-height:120px">${escapeHtml(i.description||'')}</textarea></div>
+    <div class="form-row"><label>Follow-up Notes</label><textarea id="im_notes">${escapeHtml(i.notes||'')}</textarea></div>
+    <div class="small-muted">Reported by ${escapeHtml(i.reporter||'—')} on ${escapeHtml(i.created||'—')}${i.updated?' · last updated '+escapeHtml(i.updated):''}</div>
+  `;
+  document.getElementById("issueSaveBtn").onclick = ()=>saveIssue(i.issueId);
+  openModal("issueModal");
+}
+async function saveIssue(existingId){
+  const title = (document.getElementById("im_title").value||"").trim();
+  if(!title){ showToast("Title required","error"); return; }
+  const obj = existingId ? STATE.issues.find(x=>x.issueId===existingId) : {
+    issueId: "ISS-" + String(STATE.issues.length+1).padStart(3,"0"),
+    created: nowIsoMin(),
+    reporter: CONFIG.currentTester||""
+  };
+  obj.title = title;
+  obj.priority = document.getElementById("im_priority").value;
+  obj.status = document.getElementById("im_status").value;
+  obj.assignee = document.getElementById("im_assignee").value;
+  obj.linkedCase = (document.getElementById("im_linked").value||"").trim();
+  obj.description = document.getElementById("im_desc").value;
+  obj.notes = document.getElementById("im_notes").value;
+  obj.updated = nowIsoMin();
+  if(!existingId){ STATE.issues.push(obj); }
+  saveState();
+  closeModal("issueModal");
+  showToast("Issue " + obj.issueId + " saved", "success");
+  renderIssues();
+  if(CONFIG.scriptUrl){ pushToSheets(existingId?"updateIssue":"createIssue", obj); }
+}
+async function deleteIssue(issueId){
+  if(!confirm("Delete issue " + issueId + "?")) return;
+  STATE.issues = STATE.issues.filter(i=>i.issueId!==issueId);
+  saveState();
+  closeModal("issueModal");
+  showToast("Issue deleted","success");
+  renderIssues();
+  if(CONFIG.scriptUrl){ pushToSheets("deleteIssue", {issueId}); }
+}
+
+/* --- Settings --- */
+function renderSettings(){
+  document.getElementById("main").innerHTML = `
+    ${setupBannerHtml()}
+    <div class="page-header"><div>
+      <div class="page-title">Settings</div>
+      <div class="page-subtitle">Connect to Google Sheets, manage testers, export data</div>
+    </div></div>
+
+    <div class="card">
+      <div class="setting-block">
+        <div class="setting-title">Google Sheets connection</div>
+        <div class="setting-desc">Paste your Apps Script Web App URL. The app will read &amp; write to the connected Google Sheet on every change.</div>
+        <input id="set_url" type="text" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(CONFIG.scriptUrl)}" style="width:100%;padding:8px 10px;border:1px solid var(--gray-300);border-radius:6px;font-family:monospace;font-size:12px"/>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-primary" onclick="saveScriptUrl()">Save URL</button>
+          <button class="btn btn-secondary" onclick="manualPull()">Pull from Sheets</button>
+          <button class="btn btn-secondary" onclick="manualPushAll()">Push everything to Sheets</button>
+        </div>
+        <div class="small-muted" style="margin-top:8px">Last sync: ${escapeHtml(STATE.lastSync||'never')}</div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-title">Testers</div>
+        <div class="setting-desc">These names appear in the tester dropdown and assignee fields.</div>
+        <div style="display:flex;gap:8px">
+          <input id="set_newtester" placeholder="New tester name" style="flex:1;padding:8px 10px;border:1px solid var(--gray-300);border-radius:6px"/>
+          <button class="btn btn-primary" onclick="addTester()">Add</button>
+        </div>
+        <div class="tester-list">
+          ${STATE.testers.map(t=>`<span class="tester-chip">${escapeHtml(t)} <button onclick="removeTester('${escapeHtml(t)}')" title="Remove">&times;</button></span>`).join("")}
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-title">Export / Backup</div>
+        <div class="setting-desc">Download the current state as a CSV or JSON file.</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="exportCsv('cases')">Export Test Cases (CSV)</button>
+          <button class="btn btn-secondary" onclick="exportCsv('issues')">Export Issues (CSV)</button>
+          <button class="btn btn-secondary" onclick="exportJson()">Export All (JSON)</button>
+        </div>
+      </div>
+
+      <div class="setting-block">
+        <div class="setting-title">Reset</div>
+        <div class="setting-desc">Clears local data and reloads the embedded seed test cases. Does not affect the Google Sheet.</div>
+        <button class="btn btn-danger" onclick="resetLocal()">Reset local data</button>
+      </div>
+    </div>
+  `;
+}
+function saveScriptUrl(){
+  CONFIG.scriptUrl = (document.getElementById("set_url").value||"").trim();
+  saveConfig();
+  showToast("URL saved","success");
+  setSyncStatus(CONFIG.scriptUrl?"offline":"offline");
+  if(CONFIG.scriptUrl){ manualPull(); }
+}
+async function manualPull(){
+  const ok = await pullFromSheets();
+  if(ok){ showToast("Pulled from Google Sheets","success"); renderSettings(); refreshTesterDropdown(); }
+}
+async function manualPushAll(){
+  if(!CONFIG.scriptUrl){ showToast("Set the script URL first","error"); return; }
+  await pushToSheets("replaceAll", {cases: STATE.cases, issues: STATE.issues, testers: STATE.testers});
+  showToast("Pushed everything to Google Sheets","success");
+  renderSettings();
+}
+function addTester(){
+  const v = (document.getElementById("set_newtester").value||"").trim();
+  if(!v) return;
+  if(STATE.testers.includes(v)){ showToast("Already in list","error"); return; }
+  STATE.testers.push(v); saveState(); renderSettings(); refreshTesterDropdown();
+}
+function removeTester(name){
+  STATE.testers = STATE.testers.filter(t=>t!==name);
+  saveState(); renderSettings(); refreshTesterDropdown();
+}
+function exportCsv(kind){
+  const rows = kind==="cases"
+    ? [["Module","Module Title","Test Case ID","Test Step","Expected Result","Priority","Status","Tester","Test Date","Remarks"], ...STATE.cases.map(c=>[c.module,c.moduleTitle,c.id,c.step,c.expected,c.priority,c.status,c.tester,c.date,c.remarks])]
+    : [["Issue ID","Title","Priority","Status","Assignee","Reporter","Linked Case","Created","Updated","Description","Notes"], ...STATE.issues.map(i=>[i.issueId,i.title,i.priority,i.status,i.assignee,i.reporter,i.linkedCase,i.created,i.updated,i.description,i.notes])];
+  const csv = rows.map(r=>r.map(v=>{
+    const s = String(v==null?"":v).replace(/"/g,'""');
+    return /[",\n]/.test(s) ? `"${s}"` : s;
+  }).join(",")).join("\n");
+  downloadFile(`AheadPlus_${kind}_${todayStr()}.csv`, csv, "text/csv");
+}
+function exportJson(){
+  downloadFile(`AheadPlus_TestTracker_${todayStr()}.json`, JSON.stringify(STATE,null,2), "application/json");
+}
+function downloadFile(name, body, mime){
+  const blob = new Blob([body], {type:mime});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 200);
+}
+function resetLocal(){
+  if(!confirm("Clear all local progress and reload seed test cases?")) return;
+  STATE = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  saveState();
+  showToast("Local data reset","success");
+  renderSettings(); refreshTesterDropdown();
+}
+
+/* ============ Modal helpers ============ */
+function openModal(id){ document.getElementById(id).classList.add("show"); }
+function closeModal(id){ document.getElementById(id).classList.remove("show"); }
+document.querySelectorAll(".modal-backdrop").forEach(m=>{
+  m.addEventListener("click", e=>{ if(e.target===m) m.classList.remove("show"); });
+});
+
+/* ============ Boot ============ */
+(async function init(){
+  refreshTesterDropdown();
+  setSyncStatus(CONFIG.scriptUrl?"offline":"offline");
+  if(CONFIG.scriptUrl){ await pullFromSheets(); refreshTesterDropdown(); }
+  render("dashboard");
+})();
+</script>
+</body>
+</html>
